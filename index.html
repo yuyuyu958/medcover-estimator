@@ -1,0 +1,1622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MedCover Estimator — Medical Out-of-Pocket Cost Calculator</title>
+  <style>
+    :root {
+      --bg: #f3f7fa;
+      --surface: #ffffff;
+      --surface-subtle: #f8fafc;
+      --border: #dde5ee;
+      --border-strong: #c2d0df;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-soft: #64748b;
+
+      --ins-primary: #0f766e;
+      --ins-light: #ccfbf1;
+      --ins-bg: #f0fdfa;
+      --ins-bar: #0d9488;
+
+      --oop-primary: #c2410c;
+      --oop-light: #ffedd5;
+      --oop-bg: #fff7ed;
+      --oop-bar: #ea580c;
+
+      --accent: #0369a1;
+      --accent-bg: #f0f9ff;
+
+      --warn-bg: #fefce8;
+      --warn-border: #fde047;
+      --warn-text: #854d0e;
+
+      --err-bg: #fef2f2;
+      --err-border: #fca5a5;
+      --err-text: #991b1b;
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 6px 20px -4px rgba(15, 23, 42, 0.08), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
+      --focus-ring: 0 0 0 3px rgba(13, 148, 136, 0.25);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+      color: var(--text);
+      background-color: var(--bg);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* Header */
+    .site-header {
+      background: linear-gradient(135deg, #0f172a 0%, #134e4a 100%);
+      color: #ffffff;
+      padding: 28px 0 32px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .header-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-icon svg {
+      width: 24px;
+      height: 24px;
+      stroke: #5eead4;
+      fill: none;
+      stroke-width: 2.2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+
+    .brand p {
+      margin: 4px 0 0;
+      font-size: 0.92rem;
+      color: #cbd5e1;
+    }
+
+    .header-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: #e2e8f0;
+    }
+
+    /* Main Content */
+    main {
+      flex: 1;
+      padding: 28px 0 48px;
+    }
+
+    /* Scenario Bar */
+    .scenarios-section {
+      margin-bottom: 24px;
+    }
+
+    .scenarios-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .section-eyebrow {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-soft);
+      margin: 0;
+    }
+
+    .scenarios-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .scenario-btn {
+      appearance: none;
+      text-align: left;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 13px 15px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease, background-color 0.15s ease;
+      box-shadow: var(--shadow-sm);
+      font-family: inherit;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .scenario-btn:hover {
+      border-color: var(--ins-bar);
+      background-color: #fbfefe;
+      box-shadow: var(--shadow-md);
+      transform: translateY(-1px);
+    }
+
+    .scenario-btn:focus-visible {
+      outline: none;
+      box-shadow: var(--focus-ring);
+      border-color: var(--ins-bar);
+    }
+
+    .scenario-btn.active {
+      border-color: var(--ins-primary);
+      background-color: var(--ins-bg);
+      box-shadow: 0 0 0 1px var(--ins-primary);
+    }
+
+    .scenario-title {
+      font-size: 0.94rem;
+      font-weight: 650;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .scenario-amount {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--ins-primary);
+      font-variant-numeric: tabular-nums;
+      background: var(--ins-light);
+      padding: 2px 7px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .scenario-meta {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    /* Main Workspace Grid */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.02fr) minmax(0, 1.15fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      padding: 24px;
+    }
+
+    .card-title {
+      margin: 0 0 4px;
+      font-size: 1.12rem;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.01em;
+    }
+
+    .card-subtitle {
+      margin: 0 0 20px;
+      font-size: 0.86rem;
+      color: var(--text-muted);
+    }
+
+    /* Form Controls */
+    .form-grid {
+      display: grid;
+      gap: 16px;
+    }
+
+    .form-row-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field label {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .field-hint {
+      font-size: 0.77rem;
+      color: var(--text-soft);
+      margin: 0;
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-prefix,
+    .input-suffix {
+      position: absolute;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text-soft);
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .input-prefix {
+      left: 12px;
+    }
+
+    .input-suffix {
+      right: 12px;
+    }
+
+    input[type="number"],
+    select {
+      width: 100%;
+      font-family: inherit;
+      font-size: 0.96rem;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="number"].has-prefix {
+      padding-left: 28px;
+    }
+
+    input[type="number"].has-suffix {
+      padding-right: 34px;
+    }
+
+    input[type="number"]:focus,
+    select:focus {
+      outline: none;
+      border-color: var(--ins-bar);
+      box-shadow: var(--focus-ring);
+    }
+
+    input[type="number"].input-invalid {
+      border-color: #dc2626;
+      background-color: #fef2f2;
+    }
+
+    /* Advanced Section */
+    .advanced-box {
+      margin-top: 6px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface-subtle);
+      padding: 16px;
+    }
+
+    .advanced-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .advanced-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .advanced-title {
+      margin: 0;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .pill {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      letter-spacing: 0.02em;
+    }
+
+    .pill-preset {
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+
+    .pill-custom {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    .btn-link {
+      appearance: none;
+      background: none;
+      border: none;
+      color: var(--ins-primary);
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 4px 6px;
+      border-radius: 6px;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    .btn-link:hover {
+      background: var(--ins-light);
+    }
+
+    .btn-link:focus-visible {
+      outline: none;
+      box-shadow: var(--focus-ring);
+    }
+
+    .advanced-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    /* Alerts & Messages */
+    .alerts-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .alerts-stack:empty {
+      display: none;
+    }
+
+    .alert {
+      border-radius: var(--radius-sm);
+      padding: 10px 13px;
+      font-size: 0.84rem;
+      line-height: 1.45;
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      border: 1px solid transparent;
+    }
+
+    .alert-icon {
+      font-weight: 700;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .alert-error {
+      background: var(--err-bg);
+      border-color: var(--err-border);
+      color: var(--err-text);
+    }
+
+    .alert-warn {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn-text);
+    }
+
+    .alert-info {
+      background: var(--accent-bg);
+      border-color: #bae6fd;
+      color: #0c4a6e;
+    }
+
+    /* Results KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .kpi-card {
+      border-radius: var(--radius-md);
+      padding: 16px;
+      border: 1px solid var(--border);
+    }
+
+    .kpi-card.ins {
+      background: var(--ins-bg);
+      border-color: #99f6e4;
+    }
+
+    .kpi-card.oop {
+      background: var(--oop-bg);
+      border-color: #fed7aa;
+    }
+
+    .kpi-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin: 0 0 6px;
+    }
+
+    .kpi-card.ins .kpi-label {
+      color: var(--ins-primary);
+    }
+
+    .kpi-card.oop .kpi-label {
+      color: var(--oop-primary);
+    }
+
+    .kpi-value {
+      font-size: 1.65rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      margin: 0;
+      line-height: 1.15;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .kpi-sub {
+      margin: 5px 0 0;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Stacked Horizontal Bar */
+    .bar-block {
+      margin-bottom: 22px;
+      padding: 16px;
+      border-radius: var(--radius-md);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+    }
+
+    .bar-top-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .bar-title {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .bar-ratio {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--ins-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stacked-track {
+      height: 24px;
+      width: 100%;
+      border-radius: 999px;
+      background: #e2e8f0;
+      overflow: hidden;
+      display: flex;
+    }
+
+    .bar-segment {
+      height: 100%;
+      transition: width 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      min-width: 0;
+    }
+
+    .bar-segment.ins {
+      background: linear-gradient(90deg, #0f766e, #14b8a6);
+    }
+
+    .bar-segment.oop {
+      background: linear-gradient(90deg, #ea580c, #f97316);
+    }
+
+    .bar-legend {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px 16px;
+      margin-top: 10px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    .legend-dot.ins {
+      background: var(--ins-bar);
+    }
+
+    .legend-dot.oop {
+      background: var(--oop-bar);
+    }
+
+    /* Step-by-Step Breakdown */
+    .breakdown-heading {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text);
+      margin: 0 0 10px;
+    }
+
+    .breakdown-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    .breakdown-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.87rem;
+    }
+
+    .breakdown-row:last-child {
+      border-bottom: none;
+    }
+
+    .breakdown-row.highlight-ins {
+      background: var(--ins-bg);
+      font-weight: 700;
+    }
+
+    .breakdown-row.highlight-oop {
+      background: var(--oop-bg);
+      font-weight: 700;
+    }
+
+    .step-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .step-name {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .step-desc {
+      font-size: 0.77rem;
+      color: var(--text-soft);
+      font-weight: 400;
+    }
+
+    .step-amount {
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      white-space: nowrap;
+      color: var(--text);
+      text-align: right;
+    }
+
+    .step-amount.ins-text {
+      color: var(--ins-primary);
+    }
+
+    .step-amount.oop-text {
+      color: var(--oop-primary);
+    }
+
+    .oop-components {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-subtle);
+      border: 1px dashed var(--border-strong);
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .oop-components strong {
+      color: var(--text);
+    }
+
+    /* Explainer Section */
+    .explainer-section {
+      margin-top: 32px;
+    }
+
+    .explainer-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      padding: 24px;
+    }
+
+    .explainer-header {
+      margin-bottom: 18px;
+    }
+
+    .explainer-header h2 {
+      margin: 0 0 4px;
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .explainer-header p {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    .explainer-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .concept-box {
+      padding: 16px;
+      border-radius: var(--radius-md);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+    }
+
+    .concept-tag {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ins-primary);
+      background: var(--ins-light);
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-bottom: 8px;
+    }
+
+    .concept-box h3 {
+      margin: 0 0 6px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .concept-box p {
+      margin: 0;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      line-height: 1.55;
+    }
+
+    /* Disclaimer */
+    .disclaimer-box {
+      margin-top: 20px;
+      padding: 15px 18px;
+      border-radius: var(--radius-md);
+      background: #fffbeb;
+      border: 1px solid #fcd34d;
+      color: #78350f;
+      font-size: 0.85rem;
+      line-height: 1.55;
+    }
+
+    .disclaimer-box strong {
+      color: #451a03;
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      padding: 18px 0;
+      font-size: 0.8rem;
+      color: var(--text-soft);
+      text-align: center;
+    }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .scenarios-grid,
+      .explainer-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .site-header {
+        padding: 22px 0 24px;
+      }
+
+      .card,
+      .explainer-card {
+        padding: 18px;
+      }
+
+      .form-row-2,
+      .advanced-grid,
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .kpi-value {
+        font-size: 1.45rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-3z" />
+            <path d="M9.5 12h5" />
+            <path d="M12 9.5v5" />
+          </svg>
+        </div>
+        <div>
+          <h1>MedCover Estimator</h1>
+          <p>Estimate insurance reimbursement and out-of-pocket medical costs in seconds.</p>
+        </div>
+      </div>
+      <span class="header-badge">Educational Estimate &bull; CNY (&yen;)</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- One-Click Scenarios -->
+    <section class="scenarios-section" aria-labelledby="scenarios-heading">
+      <div class="scenarios-header">
+        <h2 id="scenarios-heading" class="section-eyebrow">Quick Example Scenarios</h2>
+      </div>
+      <div class="scenarios-grid">
+        <button type="button" class="scenario-btn" data-scenario="outpatient">
+          <span class="scenario-title">
+            Outpatient Visit
+            <span class="scenario-amount">&yen;680</span>
+          </span>
+          <span class="scenario-meta">Employee Basic &bull; Community / Tier 1 &bull; &yen;80 self-pay</span>
+        </button>
+
+        <button type="button" class="scenario-btn" data-scenario="surgery">
+          <span class="scenario-title">
+            Surgery at Tier 3 Hospital
+            <span class="scenario-amount">&yen;68,000</span>
+          </span>
+          <span class="scenario-meta">Employee Basic &bull; Tier 3 &bull; &yen;8,500 self-pay items</span>
+        </button>
+
+        <button type="button" class="scenario-btn" data-scenario="chronic">
+          <span class="scenario-title">
+            Chronic Disease Medication
+            <span class="scenario-amount">&yen;9,600</span>
+          </span>
+          <span class="scenario-meta">Resident Basic &bull; Tier 2 &bull; &yen;1,200 self-pay items</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Calculator Workspace -->
+    <div class="workspace-grid">
+      <!-- Left: Inputs -->
+      <section class="card" aria-labelledby="inputs-heading">
+        <h2 id="inputs-heading" class="card-title">Expense &amp; Coverage Details</h2>
+        <p class="card-subtitle">Enter your bill details. Changing insurance type or hospital tier updates policy presets automatically.</p>
+
+        <form id="estimator-form" class="form-grid" novalidate>
+          <div class="field">
+            <label for="total-expense">Total Medical Expense (CNY)</label>
+            <div class="input-wrap">
+              <span class="input-prefix" aria-hidden="true">&yen;</span>
+              <input
+                id="total-expense"
+                name="totalExpense"
+                type="number"
+                class="has-prefix"
+                min="0"
+                step="0.01"
+                value="15000"
+                inputmode="decimal"
+                aria-describedby="total-expense-hint"
+              />
+            </div>
+            <p id="total-expense-hint" class="field-hint">Total billed hospital or clinic amount before insurance.</p>
+          </div>
+
+          <div class="form-row-2">
+            <div class="field">
+              <label for="insurance-type">Insurance Type</label>
+              <select id="insurance-type" name="insuranceType">
+                <option value="employee">Employee Basic Medical Insurance</option>
+                <option value="resident">Resident Basic Medical Insurance</option>
+                <option value="commercial">Commercial Supplementary Insurance</option>
+                <option value="none">No Insurance</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="hospital-tier">Hospital Tier</label>
+              <select id="hospital-tier" name="hospitalTier">
+                <option value="tier3">Tier 3 Hospital</option>
+                <option value="tier2">Tier 2 Hospital</option>
+                <option value="tier1">Community / Tier 1</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="non-covered">Non-Covered / Self-Pay Items (CNY)</label>
+            <div class="input-wrap">
+              <span class="input-prefix" aria-hidden="true">&yen;</span>
+              <input
+                id="non-covered"
+                name="nonCovered"
+                type="number"
+                class="has-prefix"
+                min="0"
+                step="0.01"
+                value="1500"
+                inputmode="decimal"
+                aria-describedby="non-covered-hint"
+              />
+            </div>
+            <p id="non-covered-hint" class="field-hint">Drugs, consumables, or room upgrades outside the reimbursable formulary.</p>
+          </div>
+
+          <!-- Advanced Editable Policy Fields -->
+          <div class="advanced-box" aria-labelledby="advanced-heading">
+            <div class="advanced-header">
+              <div class="advanced-title-wrap">
+                <h3 id="advanced-heading" class="advanced-title">Advanced Policy Parameters</h3>
+                <span id="preset-status" class="pill pill-preset">Preset Active</span>
+              </div>
+              <button type="button" id="reset-preset-btn" class="btn-link">Reset to Preset</button>
+            </div>
+
+            <div class="advanced-grid">
+              <div class="field">
+                <label for="deductible">Annual Deductible</label>
+                <div class="input-wrap">
+                  <span class="input-prefix" aria-hidden="true">&yen;</span>
+                  <input
+                    id="deductible"
+                    name="deductible"
+                    type="number"
+                    class="has-prefix"
+                    min="0"
+                    step="50"
+                    inputmode="decimal"
+                  />
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="reimbursement-rate">Reimbursement Rate</label>
+                <div class="input-wrap">
+                  <input
+                    id="reimbursement-rate"
+                    name="reimbursementRate"
+                    type="number"
+                    class="has-suffix"
+                    min="0"
+                    max="100"
+                    step="1"
+                    inputmode="decimal"
+                  />
+                  <span class="input-suffix" aria-hidden="true">%</span>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="annual-cap">Annual Cap</label>
+                <div class="input-wrap">
+                  <span class="input-prefix" aria-hidden="true">&yen;</span>
+                  <input
+                    id="annual-cap"
+                    name="annualCap"
+                    type="number"
+                    class="has-prefix"
+                    min="0"
+                    step="1000"
+                    inputmode="decimal"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <!-- Right: Live Results -->
+      <section class="card" aria-labelledby="results-heading" aria-live="polite">
+        <h2 id="results-heading" class="card-title">Estimated Cost Breakdown</h2>
+        <p class="card-subtitle">Updates automatically as you adjust expenses or policy parameters.</p>
+
+        <div id="alerts-container" class="alerts-stack" role="alert" aria-atomic="true"></div>
+
+        <!-- KPI Summary Cards -->
+        <div class="kpi-grid">
+          <div class="kpi-card ins">
+            <p class="kpi-label">Insurance Reimburses</p>
+            <p id="kpi-reimbursed" class="kpi-value">&yen;0.00</p>
+            <p id="kpi-reimbursed-sub" class="kpi-sub">0.0% of total bill</p>
+          </div>
+          <div class="kpi-card oop">
+            <p class="kpi-label">Patient Out-of-Pocket</p>
+            <p id="kpi-oop" class="kpi-value">&yen;0.00</p>
+            <p id="kpi-oop-sub" class="kpi-sub">0.0% of total bill</p>
+          </div>
+        </div>
+
+        <!-- Horizontal Stacked Bar -->
+        <div class="bar-block">
+          <div class="bar-top-row">
+            <span class="bar-title">Cost Split Visualization</span>
+            <span id="effective-ratio-badge" class="bar-ratio">Effective Reimbursement: 0.0%</span>
+          </div>
+          <div
+            class="stacked-track"
+            role="img"
+            id="stacked-bar-img"
+            aria-label="Horizontal stacked bar showing insurance paid versus patient paid"
+          >
+            <div id="bar-ins" class="bar-segment ins" style="width: 0%;"></div>
+            <div id="bar-oop" class="bar-segment oop" style="width: 0%;"></div>
+          </div>
+          <div class="bar-legend">
+            <span class="legend-item">
+              <span class="legend-dot ins" aria-hidden="true"></span>
+              <span id="legend-ins">Insurance Paid: &yen;0.00 (0.0%)</span>
+            </span>
+            <span class="legend-item">
+              <span class="legend-dot oop" aria-hidden="true"></span>
+              <span id="legend-oop">Patient Paid: &yen;0.00 (0.0%)</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Step-by-Step Breakdown -->
+        <h3 class="breakdown-heading">Step-by-Step Calculation</h3>
+        <ol class="breakdown-list">
+          <li class="breakdown-row">
+            <div class="step-meta">
+              <span class="step-name">1. Total Medical Expense</span>
+              <span class="step-desc">Full billed cost before exclusions</span>
+            </div>
+            <span id="step-total" class="step-amount">&yen;0.00</span>
+          </li>
+
+          <li class="breakdown-row">
+            <div class="step-meta">
+              <span class="step-name">2. Less: Non-Covered / Self-Pay Items</span>
+              <span class="step-desc">Paid 100% by patient; excluded from coverage</span>
+            </div>
+            <span id="step-non-covered" class="step-amount">&minus;&yen;0.00</span>
+          </li>
+
+          <li class="breakdown-row">
+            <div class="step-meta">
+              <span class="step-name">3. Reimbursable Eligible Amount</span>
+              <span class="step-desc">Total expense minus non-covered items</span>
+            </div>
+            <span id="step-eligible" class="step-amount">&yen;0.00</span>
+          </li>
+
+          <li class="breakdown-row">
+            <div class="step-meta">
+              <span class="step-name">4. Amount Below Annual Deductible</span>
+              <span id="step-deductible-desc" class="step-desc">Initial threshold paid by patient before coverage kicks in</span>
+            </div>
+            <span id="step-below-deductible" class="step-amount">&yen;0.00</span>
+          </li>
+
+          <li class="breakdown-row">
+            <div class="step-meta">
+              <span class="step-name">5. Eligible Remainder Above Deductible</span>
+              <span id="step-rate-desc" class="step-desc">Subject to reimbursement rate</span>
+            </div>
+            <span id="step-above-deductible" class="step-amount">&yen;0.00</span>
+          </li>
+
+          <li class="breakdown-row highlight-ins">
+            <div class="step-meta">
+              <span class="step-name">6. Estimated Insurance Reimbursement</span>
+              <span id="step-cap-desc" class="step-desc">Reimbursement rate applied, capped at annual limit</span>
+            </div>
+            <span id="step-reimbursed" class="step-amount ins-text">&yen;0.00</span>
+          </li>
+
+          <li class="breakdown-row highlight-oop">
+            <div class="step-meta">
+              <span class="step-name">7. Patient Out-of-Pocket Total</span>
+              <span class="step-desc">Total expense minus insurance reimbursement</span>
+            </div>
+            <span id="step-oop" class="step-amount oop-text">&yen;0.00</span>
+          </li>
+        </ol>
+
+        <div id="oop-composition" class="oop-components"></div>
+      </section>
+    </div>
+
+    <!-- Plain-Language Explainer & Disclaimer -->
+    <section class="explainer-section" aria-labelledby="explainer-heading">
+      <div class="explainer-card">
+        <div class="explainer-header">
+          <h2 id="explainer-heading">How Medical Insurance Reimbursement Works</h2>
+          <p>Three core policy rules determine how much of an eligible medical bill your insurance covers.</p>
+        </div>
+
+        <div class="explainer-grid">
+          <article class="concept-box">
+            <span class="concept-tag">Step 1 &bull; Threshold</span>
+            <h3>Annual Deductible</h3>
+            <p>
+              The deductible is the initial amount of eligible medical spending you must pay yourself before insurance starts reimbursing. Higher-tier hospitals generally carry higher deductibles than community clinics.
+            </p>
+          </article>
+
+          <article class="concept-box">
+            <span class="concept-tag">Step 2 &bull; Cost Sharing</span>
+            <h3>Reimbursement Rate</h3>
+            <p>
+              Once your eligible expenses exceed the deductible, insurance pays this percentage of the remaining eligible amount, while you pay the rest (coinsurance). Non-covered self-pay items are excluded before this step.
+            </p>
+          </article>
+
+          <article class="concept-box">
+            <span class="concept-tag">Step 3 &bull; Ceiling</span>
+            <h3>Annual Reimbursement Cap</h3>
+            <p>
+              The cap is the maximum total amount the plan will reimburse within a benefit year. If the calculated reimbursement exceeds this limit, payout stops at the cap and any excess shifts back to out-of-pocket cost.
+            </p>
+          </article>
+        </div>
+
+        <div class="disclaimer-box" role="note">
+          <strong>Educational Disclaimer:</strong> MedCover Estimator provides simplified, illustrative calculations for educational and budgeting purposes only. It is <strong>not</strong> an official medical insurance settlement or reimbursement decision. Actual payouts depend on your local city/provincial medical insurance bureau rules, inpatient vs. outpatient pooling limits, Class A/B drug copay ratios, catastrophic supplementary coverage, and policy-specific exclusions. Always confirm final figures with your hospital billing office or insurer.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      MedCover Estimator &bull; Self-contained client-side calculator (no data leaves your browser).
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // Preset policy parameters (CNY) per Insurance Type and Hospital Tier
+      const PRESETS = {
+        employee: {
+          tier3: { deductible: 1500, rate: 80, cap: 300000 },
+          tier2: { deductible: 1000, rate: 85, cap: 300000 },
+          tier1: { deductible: 500, rate: 90, cap: 300000 }
+        },
+        resident: {
+          tier3: { deductible: 1200, rate: 65, cap: 150000 },
+          tier2: { deductible: 800, rate: 75, cap: 150000 },
+          tier1: { deductible: 400, rate: 85, cap: 150000 }
+        },
+        commercial: {
+          tier3: { deductible: 10000, rate: 90, cap: 1000000 },
+          tier2: { deductible: 10000, rate: 95, cap: 1000000 },
+          tier1: { deductible: 5000, rate: 95, cap: 1000000 }
+        },
+        none: {
+          tier3: { deductible: 0, rate: 0, cap: 0 },
+          tier2: { deductible: 0, rate: 0, cap: 0 },
+          tier1: { deductible: 0, rate: 0, cap: 0 }
+        }
+      };
+
+      // Three one-click realistic scenarios
+      const SCENARIOS = {
+        outpatient: {
+          totalExpense: 680,
+          insuranceType: "employee",
+          hospitalTier: "tier1",
+          nonCovered: 80
+        },
+        surgery: {
+          totalExpense: 68000,
+          insuranceType: "employee",
+          hospitalTier: "tier3",
+          nonCovered: 8500
+        },
+        chronic: {
+          totalExpense: 9600,
+          insuranceType: "resident",
+          hospitalTier: "tier2",
+          nonCovered: 1200
+        }
+      };
+
+      // DOM elements
+      const elTotal = document.getElementById("total-expense");
+      const elInsurance = document.getElementById("insurance-type");
+      const elTier = document.getElementById("hospital-tier");
+      const elNonCovered = document.getElementById("non-covered");
+      const elDeductible = document.getElementById("deductible");
+      const elRate = document.getElementById("reimbursement-rate");
+      const elCap = document.getElementById("annual-cap");
+
+      const elPresetStatus = document.getElementById("preset-status");
+      const elResetPresetBtn = document.getElementById("reset-preset-btn");
+      const elAlerts = document.getElementById("alerts-container");
+      const scenarioBtns = Array.from(document.querySelectorAll(".scenario-btn"));
+
+      const elKpiReimbursed = document.getElementById("kpi-reimbursed");
+      const elKpiReimbursedSub = document.getElementById("kpi-reimbursed-sub");
+      const elKpiOop = document.getElementById("kpi-oop");
+      const elKpiOopSub = document.getElementById("kpi-oop-sub");
+
+      const elEffectiveRatioBadge = document.getElementById("effective-ratio-badge");
+      const elStackedBarImg = document.getElementById("stacked-bar-img");
+      const elBarIns = document.getElementById("bar-ins");
+      const elBarOop = document.getElementById("bar-oop");
+      const elLegendIns = document.getElementById("legend-ins");
+      const elLegendOop = document.getElementById("legend-oop");
+
+      const elStepTotal = document.getElementById("step-total");
+      const elStepNonCovered = document.getElementById("step-non-covered");
+      const elStepEligible = document.getElementById("step-eligible");
+      const elStepDeductibleDesc = document.getElementById("step-deductible-desc");
+      const elStepBelowDeductible = document.getElementById("step-below-deductible");
+      const elStepRateDesc = document.getElementById("step-rate-desc");
+      const elStepAboveDeductible = document.getElementById("step-above-deductible");
+      const elStepCapDesc = document.getElementById("step-cap-desc");
+      const elStepReimbursed = document.getElementById("step-reimbursed");
+      const elStepOop = document.getElementById("step-oop");
+      const elOopComposition = document.getElementById("oop-composition");
+
+      const cnyFormatter = new Intl.NumberFormat("en-US", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+
+      function formatCNY(amount) {
+        const safe = Number.isFinite(amount) ? amount : 0;
+        return "\u00a5" + cnyFormatter.format(safe);
+      }
+
+      function formatPct(pct) {
+        const safe = Number.isFinite(pct) ? pct : 0;
+        return safe.toFixed(1) + "%";
+      }
+
+      function parseField(inputEl) {
+        const raw = inputEl.value.trim();
+        if (raw === "") {
+          return { value: 0, isEmpty: true, isInvalid: false };
+        }
+        const num = Number(raw);
+        if (!Number.isFinite(num)) {
+          return { value: 0, isEmpty: false, isInvalid: true };
+        }
+        return { value: num, isEmpty: false, isInvalid: false };
+      }
+
+      function getActivePreset() {
+        const ins = elInsurance.value;
+        const tier = elTier.value;
+        return (PRESETS[ins] && PRESETS[ins][tier]) || PRESETS.none.tier3;
+      }
+
+      function applyPresetValues() {
+        const preset = getActivePreset();
+        elDeductible.value = String(preset.deductible);
+        elRate.value = String(preset.rate);
+        elCap.value = String(preset.cap);
+        updatePresetBadge();
+      }
+
+      function updatePresetBadge() {
+        const preset = getActivePreset();
+        const d = parseField(elDeductible).value;
+        const r = parseField(elRate).value;
+        const c = parseField(elCap).value;
+
+        const matches =
+          Math.abs(d - preset.deductible) < 1e-6 &&
+          Math.abs(r - preset.rate) < 1e-6 &&
+          Math.abs(c - preset.cap) < 1e-6;
+
+        if (matches) {
+          elPresetStatus.textContent = "Preset Active";
+          elPresetStatus.className = "pill pill-preset";
+        } else {
+          elPresetStatus.textContent = "Custom Edited";
+          elPresetStatus.className = "pill pill-custom";
+        }
+      }
+
+      function clearActiveScenarioButton() {
+        scenarioBtns.forEach(function (btn) {
+          btn.classList.remove("active");
+        });
+      }
+
+      function renderAlerts(alerts) {
+        elAlerts.innerHTML = "";
+        alerts.forEach(function (item) {
+          const div = document.createElement("div");
+          div.className = "alert alert-" + item.type;
+
+          const icon = document.createElement("span");
+          icon.className = "alert-icon";
+          icon.setAttribute("aria-hidden", "true");
+          icon.textContent = item.type === "error" ? "!" : item.type === "warn" ? "\u26a0" : "i";
+
+          const text = document.createElement("span");
+          text.textContent = item.message;
+
+          div.appendChild(icon);
+          div.appendChild(text);
+          elAlerts.appendChild(div);
+        });
+      }
+
+      function calculateAndRender() {
+        updatePresetBadge();
+
+        const pTotal = parseField(elTotal);
+        const pNonCovered = parseField(elNonCovered);
+        const pDeductible = parseField(elDeductible);
+        const pRate = parseField(elRate);
+        const pCap = parseField(elCap);
+
+        const alerts = [];
+
+        // Reset invalid visual states
+        [elTotal, elNonCovered, elDeductible, elRate, elCap].forEach(function (el) {
+          el.classList.remove("input-invalid");
+        });
+
+        // Validate negative / out-of-range inputs
+        if (pTotal.isInvalid || pTotal.value < 0) {
+          elTotal.classList.add("input-invalid");
+          alerts.push({
+            type: "error",
+            message: "Total medical expense cannot be negative. Treated as \u00a50.00 for calculation."
+          });
+        }
+        if (pNonCovered.isInvalid || pNonCovered.value < 0) {
+          elNonCovered.classList.add("input-invalid");
+          alerts.push({
+            type: "error",
+            message: "Non-covered / self-pay amount cannot be negative. Treated as \u00a50.00."
+          });
+        }
+        if (pDeductible.isInvalid || pDeductible.value < 0) {
+          elDeductible.classList.add("input-invalid");
+          alerts.push({
+            type: "error",
+            message: "Annual deductible cannot be negative. Treated as \u00a50.00."
+          });
+        }
+        if (pRate.isInvalid || pRate.value < 0 || pRate.value > 100) {
+          elRate.classList.add("input-invalid");
+          alerts.push({
+            type: "error",
+            message: "Reimbursement rate must be between 0% and 100%. Clamped to valid range."
+          });
+        }
+        if (pCap.isInvalid || pCap.value < 0) {
+          elCap.classList.add("input-invalid");
+          alerts.push({
+            type: "error",
+            message: "Annual reimbursement cap cannot be negative. Treated as \u00a50.00."
+          });
+        }
+
+        // Clamped safe inputs
+        const total = Math.max(0, pTotal.value);
+        const rawNonCovered = Math.max(0, pNonCovered.value);
+        const deductible = Math.max(0, pDeductible.value);
+        const rate = Math.min(100, Math.max(0, pRate.value));
+        const cap = Math.max(0, pCap.value);
+
+        // Edge case: non-covered exceeds total
+        let effectiveNonCovered = rawNonCovered;
+        if (rawNonCovered > total && total >= 0) {
+          if (total > 0 || rawNonCovered > 0) {
+            elNonCovered.classList.add("input-invalid");
+            alerts.push({
+              type: "warn",
+              message:
+                "Non-covered items (" +
+                formatCNY(rawNonCovered) +
+                ") exceed total medical expense (" +
+                formatCNY(total) +
+                "). Capped at total expense so eligible amount is \u00a50.00."
+            });
+          }
+          effectiveNonCovered = total;
+        }
+
+        // Core calculation:
+        // 1. Eligible = Total - Non-Covered
+        // 2. Deductible applied first
+        // 3. Rate applied to remainder above deductible
+        // 4. Reimbursement capped at annual cap
+        const eligibleAmount = Math.max(0, total - effectiveNonCovered);
+        const belowDeductible = Math.min(eligibleAmount, deductible);
+        const aboveDeductible = Math.max(0, eligibleAmount - deductible);
+        const rawReimbursed = aboveDeductible * (rate / 100);
+        const reimbursed = Math.min(rawReimbursed, cap);
+        const capOverflow = Math.max(0, rawReimbursed - reimbursed);
+        const coinsurance = Math.max(0, aboveDeductible - rawReimbursed);
+        const outOfPocket = Math.max(0, total - reimbursed);
+
+        const effectiveRatio = total > 0 ? (reimbursed / total) * 100 : 0;
+        const oopRatio = total > 0 ? (outOfPocket / total) * 100 : 0;
+
+        // Contextual notices
+        if (total === 0) {
+          alerts.push({
+            type: "info",
+            message: "Enter a total medical expense greater than \u00a50.00 to estimate your reimbursement."
+          });
+        } else {
+          if (elInsurance.value === "none" && rate === 0) {
+            alerts.push({
+              type: "info",
+              message:
+                "No Insurance selected: 100% of medical expenses are out-of-pocket. You can still customize Advanced Policy Parameters to model a plan."
+            });
+          } else if (eligibleAmount > 0 && eligibleAmount <= deductible) {
+            alerts.push({
+              type: "info",
+              message:
+                "Eligible expense (" +
+                formatCNY(eligibleAmount) +
+                ") does not exceed the annual deductible (" +
+                formatCNY(deductible) +
+                "), so reimbursement is \u00a50.00."
+            });
+          }
+
+          if (capOverflow > 0.005) {
+            alerts.push({
+              type: "warn",
+              message:
+                "Annual reimbursement cap of " +
+                formatCNY(cap) +
+                " reached. The remaining " +
+                formatCNY(capOverflow) +
+                " above the cap shifts to patient out-of-pocket."
+            });
+          }
+        }
+
+        renderAlerts(alerts);
+
+        // Update KPI cards
+        elKpiReimbursed.textContent = formatCNY(reimbursed);
+        elKpiReimbursedSub.textContent = formatPct(effectiveRatio) + " of total bill";
+
+        elKpiOop.textContent = formatCNY(outOfPocket);
+        elKpiOopSub.textContent = formatPct(oopRatio) + " of total bill";
+
+        // Update stacked bar
+        elEffectiveRatioBadge.textContent = "Effective Reimbursement: " + formatPct(effectiveRatio);
+        const barInsWidth = total > 0 ? effectiveRatio : 0;
+        const barOopWidth = total > 0 ? oopRatio : 0;
+        elBarIns.style.width = barInsWidth.toFixed(2) + "%";
+        elBarOop.style.width = barOopWidth.toFixed(2) + "%";
+        elStackedBarImg.setAttribute(
+          "aria-label",
+          "Insurance paid " +
+            formatPct(effectiveRatio) +
+            " (" +
+            formatCNY(reimbursed) +
+            "), Patient paid " +
+            formatPct(oopRatio) +
+            " (" +
+            formatCNY(outOfPocket) +
+            ")."
+        );
+        elLegendIns.textContent = "Insurance Paid: " + formatCNY(reimbursed) + " (" + formatPct(effectiveRatio) + ")";
+        elLegendOop.textContent = "Patient Paid: " + formatCNY(outOfPocket) + " (" + formatPct(oopRatio) + ")";
+
+        // Update step-by-step breakdown
+        elStepTotal.textContent = formatCNY(total);
+        elStepNonCovered.textContent = "\u2212" + formatCNY(effectiveNonCovered);
+        elStepEligible.textContent = formatCNY(eligibleAmount);
+        elStepDeductibleDesc.textContent =
+          "Annual deductible set to " + formatCNY(deductible) + " (applied before reimbursement rate)";
+        elStepBelowDeductible.textContent = formatCNY(belowDeductible);
+        elStepRateDesc.textContent =
+          "Multiplied by " + rate.toFixed(rate % 1 === 0 ? 0 : 1) + "% reimbursement rate = " + formatCNY(rawReimbursed);
+        elStepAboveDeductible.textContent = formatCNY(aboveDeductible);
+
+        if (capOverflow > 0.005) {
+          elStepCapDesc.textContent =
+            "Capped at annual limit of " + formatCNY(cap) + " (reduced by " + formatCNY(capOverflow) + ")";
+        } else {
+          elStepCapDesc.textContent = "Within annual reimbursement cap of " + formatCNY(cap);
+        }
+
+        elStepReimbursed.textContent = formatCNY(reimbursed);
+        elStepOop.textContent = formatCNY(outOfPocket);
+
+        // Patient out-of-pocket composition reconciliation
+        elOopComposition.innerHTML =
+          "<strong>Out-of-pocket composition:</strong> " +
+          formatCNY(effectiveNonCovered) +
+          " non-covered + " +
+          formatCNY(belowDeductible) +
+          " deductible + " +
+          formatCNY(coinsurance) +
+          " coinsurance" +
+          (capOverflow > 0.005 ? " + " + formatCNY(capOverflow) + " above annual cap" : "") +
+          " = <strong>" +
+          formatCNY(outOfPocket) +
+          "</strong>.";
+      }
+
+      // Prevent accidental form submission on Enter
+      const elForm = document.getElementById("estimator-form");
+      elForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+      });
+
+      // Wire events
+      elInsurance.addEventListener("change", function () {
+        clearActiveScenarioButton();
+        applyPresetValues();
+        calculateAndRender();
+      });
+
+      elTier.addEventListener("change", function () {
+        clearActiveScenarioButton();
+        applyPresetValues();
+        calculateAndRender();
+      });
+
+      [elTotal, elNonCovered, elDeductible, elRate, elCap].forEach(function (inputEl) {
+        inputEl.addEventListener("input", function () {
+          clearActiveScenarioButton();
+          calculateAndRender();
+        });
+      });
+
+      elResetPresetBtn.addEventListener("click", function () {
+        applyPresetValues();
+        calculateAndRender();
+      });
+
+      scenarioBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const key = btn.getAttribute("data-scenario");
+          const sc = SCENARIOS[key];
+          if (!sc) return;
+
+          elTotal.value = String(sc.totalExpense);
+          elInsurance.value = sc.insuranceType;
+          elTier.value = sc.hospitalTier;
+          elNonCovered.value = String(sc.nonCovered);
+
+          applyPresetValues();
+          clearActiveScenarioButton();
+          btn.classList.add("active");
+          calculateAndRender();
+        });
+      });
+
+      // Initialize with defaults
+      applyPresetValues();
+      calculateAndRender();
+    })();
+  </script>
+</body>
+</html>
